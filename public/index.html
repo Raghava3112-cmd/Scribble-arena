@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Scribble Arena — A real-time multiplayer drawing and guessing game. Draw, guess, and compete with friends online!" />
+  <title>Scribble Arena — Draw & Guess Online</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ============================================================
+       DESIGN SYSTEM
+       ============================================================ */
+    *, *::before, *::after {
+      margin: 0; padding: 0; box-sizing: border-box;
+    }
+
+    :root {
+      --font: 'Inter', -apple-system, sans-serif;
+      --bg: #08090c;
+      --bg2: #0f1117;
+      --bg3: #161923;
+      --bg4: #1c2030;
+      --border: rgba(255,255,255,0.06);
+      --border2: rgba(255,255,255,0.1);
+      --text: #f0f1f5;
+      --text2: #8b8fa3;
+      --text3: #555870;
+      --blue: #6366f1;
+      --purple: #a855f7;
+      --pink: #ec4899;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --cyan: #06b6d4;
+      --gradient: linear-gradient(135deg, #6366f1, #a855f7, #ec4899);
+      --shadow: 0 8px 32px rgba(0,0,0,0.5);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --transition: 0.2s ease;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+
+    /* ============================================================
+       ANIMATIONS
+       ============================================================ */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseGlow {
+      0%,100% { box-shadow: 0 0 8px rgba(99,102,241,0.3); }
+      50% { box-shadow: 0 0 24px rgba(99,102,241,0.6); }
+    }
+    @keyframes bounce {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes confetti {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(-100px) rotate(720deg); opacity: 0; }
+    }
+    @keyframes correctFlash {
+      0% { background: rgba(34,197,94,0.3); }
+      100% { background: transparent; }
+    }
+    @keyframes timerPulse {
+      0%,100% { transform: scale(1); }
+      50% { transform: scale(1.05); color: var(--red); }
+    }
+    @keyframes wordReveal {
+      from { opacity: 0; letter-spacing: 8px; }
+      to { opacity: 1; letter-spacing: 2px; }
+    }
+
+    /* ============================================================
+       SCREENS
+       ============================================================ */
+    .screen {
+      display: none;
+      height: 100vh;
+      width: 100vw;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* ---- LOBBY / JOIN SCREEN ---- */
+    #lobby-screen {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #lobby-screen::before {
+      content: '';
+      position: absolute;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(99,102,241,0.08) 0%, transparent 70%);
+      top: -200px; right: -200px;
+      pointer-events: none;
+    }
+    #lobby-screen::after {
+      content: '';
+      position: absolute;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(168,85,247,0.06) 0%, transparent 70%);
+      bottom: -150px; left: -150px;
+      pointer-events: none;
+    }
+
+    .lobby-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .lobby-icon {
+      width: 72px; height: 72px;
+      border-radius: 20px;
+      background: var(--gradient);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px;
+      box-shadow: 0 0 40px rgba(99,102,241,0.3);
+      animation: pulseGlow 3s ease-in-out infinite;
+    }
+
+    .lobby-title {
+      font-size: 42px;
+      font-weight: 900;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -1.5px;
+    }
+
+    .lobby-subtitle {
+      color: var(--text2);
+      font-size: 15px;
+      font-weight: 400;
+    }
+
+    .lobby-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px;
+      width: 400px;
+      max-width: 90vw;
+      animation: slideUp 0.5s ease 0.1s backwards;
+    }
+
+    .lobby-card h2 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      letter-spacing: -0.3px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 6px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 15px;
+      font-family: var(--font);
+      outline: none;
+      transition: border var(--transition);
+    }
+    .field input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.2);
+    }
+    .field input::placeholder {
+      color: var(--text3);
+    }
+
+    .lobby-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: all var(--transition);
+      letter-spacing: -0.2px;
+      flex: 1;
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #5558e6;
+      box-shadow: 0 4px 20px rgba(99,102,241,0.4);
+      transform: translateY(-1px);
+    }
+    .btn-secondary {
+      background: var(--bg3);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      background: var(--bg4);
+      border-color: var(--border2);
+    }
+    .btn-success {
+      background: var(--green);
+      color: white;
+    }
+    .btn-success:hover {
+      background: #1aa34a;
+      box-shadow: 0 4px 20px rgba(34,197,94,0.4);
+      transform: translateY(-1px);
+    }
+
+    .lobby-error {
+      color: var(--red);
+      font-size: 13px;
+      margin-top: 10px;
+      min-height: 20px;
+    }
+
+    .lobby-divider {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: var(--text3);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin: 20px 0;
+    }
+    .lobby-divider::before, .lobby-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ---- WAITING ROOM ---- */
+    #waiting-screen {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      background: var(--bg);
+    }
+
+    .waiting-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px;
+      text-align: center;
+      width: 500px;
+      max-width: 90vw;
+      animation: fadeInScale 0.4s ease;
+    }
+
+    .waiting-code {
+      display: inline-block;
+      font-size: 40px;
+      font-weight: 900;
+      letter-spacing: 8px;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin: 16px 0;
+      padding: 12px 24px;
+      border: 2px dashed var(--border2);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .waiting-code:hover {
+      border-color: var(--blue);
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    .waiting-label {
+      font-size: 13px;
+      color: var(--text2);
+      margin-bottom: 8px;
+    }
+
+    .waiting-players {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin: 24px 0;
+    }
+
+    .waiting-player {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: var(--bg3);
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      animation: fadeIn 0.3s ease backwards;
+    }
+
+    .player-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+    }
+
+    .waiting-hint {
+      color: var(--text3);
+      font-size: 12px;
+      margin-top: 12px;
+    }
+
+    /* ============================================================
+       GAME SCREEN
+       ============================================================ */
+    #game-screen {
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* ---- GAME HEADER ---- */
+    .game-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 20px;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 10;
+    }
+    .game-header::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 1px;
+      background: var(--gradient);
+      opacity: 0.3;
+    }
+
+    .game-header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .game-logo {
+      font-size: 18px;
+      font-weight: 800;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .round-badge {
+      padding: 4px 14px;
+      background: var(--bg3);
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text2);
+    }
+
+    .game-header-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .word-display {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      color: var(--text);
+      font-family: 'Courier New', monospace;
+      animation: wordReveal 0.4s ease;
+    }
+
+    .word-label {
+      font-size: 11px;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .game-header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .timer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: var(--bg3);
+      border: 2px solid var(--border2);
+      font-size: 18px;
+      font-weight: 700;
+      transition: all 0.3s ease;
+    }
+    .timer.warning {
+      border-color: var(--amber);
+      color: var(--amber);
+      animation: timerPulse 1s ease infinite;
+    }
+    .timer.danger {
+      border-color: var(--red);
+      color: var(--red);
+      animation: timerPulse 0.5s ease infinite;
+    }
+
+    /* ---- GAME BODY ---- */
+    .game-body {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ---- PLAYERS SIDEBAR ---- */
+    .players-sidebar {
+      width: 200px;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .players-title {
+      padding: 14px 16px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .player-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      transition: background var(--transition);
+      position: relative;
+    }
+    .player-item.is-drawing {
+      background: rgba(99,102,241,0.08);
+    }
+    .player-item.has-guessed {
+      background: rgba(34,197,94,0.06);
+    }
+
+    .player-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      color: white;
+      flex-shrink: 0;
+    }
+
+    .player-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .player-name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-score {
+      font-size: 11px;
+      color: var(--text2);
+      font-weight: 500;
+    }
+
+    .player-drawing-badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      background: rgba(99,102,241,0.2);
+      color: var(--blue);
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .player-guessed-badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      background: rgba(34,197,94,0.2);
+      color: var(--green);
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    /* ---- CANVAS AREA ---- */
+    .canvas-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      position: relative;
+    }
+
+    .canvas-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      position: relative;
+    }
+
+    #draw-canvas {
+      background: #ffffff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      cursor: crosshair;
+      touch-action: none;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    /* ---- DRAWING TOOLS ---- */
+    .tools-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg3);
+      border-radius: var(--radius-sm);
+    }
+
+    .color-btn {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .color-btn:hover {
+      transform: scale(1.15);
+    }
+    .color-btn.active {
+      border-color: white;
+      box-shadow: 0 0 8px rgba(255,255,255,0.3);
+      transform: scale(1.15);
+    }
+
+    .tool-btn {
+      display: flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--text2);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all var(--transition);
+      font-size: 16px;
+    }
+    .tool-btn:hover { background: var(--bg4); color: var(--text); }
+    .tool-btn.active { background: var(--blue); color: white; }
+
+    .size-btn {
+      display: flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px;
+      border: none;
+      background: transparent;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .size-btn:hover { background: var(--bg4); }
+    .size-btn.active { background: var(--blue); }
+
+    .size-dot {
+      border-radius: 50%;
+      background: var(--text2);
+    }
+    .size-btn.active .size-dot { background: white; }
+
+    .tool-divider {
+      width: 1px;
+      height: 28px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    /* ---- CHAT SIDEBAR ---- */
+    .chat-sidebar {
+      width: 280px;
+      background: var(--bg2);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .chat-title {
+      padding: 14px 16px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .chat-msg {
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      animation: fadeIn 0.2s ease;
+      line-height: 1.4;
+    }
+    .chat-msg.system {
+      color: var(--text3);
+      font-style: italic;
+      font-size: 12px;
+      text-align: center;
+      padding: 4px;
+    }
+    .chat-msg.player .chat-msg-name {
+      font-weight: 600;
+      margin-right: 6px;
+    }
+    .chat-msg.correct {
+      background: rgba(34,197,94,0.1);
+      color: var(--green);
+      font-weight: 600;
+      text-align: center;
+      padding: 8px;
+      border: 1px solid rgba(34,197,94,0.15);
+    }
+    .chat-msg.close {
+      color: var(--amber);
+      font-style: italic;
+      font-size: 12px;
+    }
+
+    .chat-input-wrapper {
+      padding: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .chat-input {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 13px;
+      font-family: var(--font);
+      outline: none;
+      transition: border var(--transition);
+    }
+    .chat-input:focus {
+      border-color: var(--blue);
+    }
+    .chat-input::placeholder {
+      color: var(--text3);
+    }
+    .chat-input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ---- WORD CHOICE OVERLAY ---- */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      gap: 24px;
+      animation: fadeIn 0.3s ease;
+    }
+    .overlay.hidden { display: none; }
+
+    .overlay-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .overlay-subtitle {
+      color: var(--text2);
+      font-size: 14px;
+      margin-top: -12px;
+    }
+
+    .word-choices {
+      display: flex;
+      gap: 14px;
+    }
+
+    .word-choice-btn {
+      padding: 14px 32px;
+      border: 2px solid var(--border2);
+      border-radius: var(--radius);
+      background: var(--bg3);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: all var(--transition);
+      text-transform: capitalize;
+    }
+    .word-choice-btn:hover {
+      border-color: var(--blue);
+      background: rgba(99,102,241,0.1);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 24px rgba(99,102,241,0.2);
+    }
+
+    /* ---- TURN END / GAME OVER OVERLAY ---- */
+    .turn-end-word {
+      font-size: 36px;
+      font-weight: 900;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      animation: wordReveal 0.5s ease;
+    }
+
+    .scoreboard {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 320px;
+      max-width: 90vw;
+    }
+
+    .scoreboard-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      background: var(--bg3);
+      border-radius: var(--radius-sm);
+      animation: slideUp 0.3s ease backwards;
+    }
+    .scoreboard-item:nth-child(1) { animation-delay: 0.05s; }
+    .scoreboard-item:nth-child(2) { animation-delay: 0.1s; }
+    .scoreboard-item:nth-child(3) { animation-delay: 0.15s; }
+
+    .scoreboard-rank {
+      font-size: 16px;
+      font-weight: 800;
+      width: 28px;
+      color: var(--text3);
+    }
+    .scoreboard-item:nth-child(1) .scoreboard-rank { color: var(--amber); }
+    .scoreboard-item:nth-child(2) .scoreboard-rank { color: #c0c0c0; }
+    .scoreboard-item:nth-child(3) .scoreboard-rank { color: #cd7f32; }
+
+    .scoreboard-name {
+      flex: 1;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .scoreboard-score {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    .game-over-title {
+      font-size: 36px;
+      font-weight: 900;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: bounce 1s ease infinite;
+    }
+
+    /* ---- RESPONSIVE ---- */
+    @media (max-width: 900px) {
+      .players-sidebar { width: 140px; }
+      .chat-sidebar { width: 220px; }
+      .player-name { font-size: 12px; }
+    }
+    @media (max-width: 700px) {
+      .players-sidebar { display: none; }
+      .chat-sidebar { width: 200px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       SCREEN 1: LOBBY — Create or Join a Room
+       ============================================================ -->
+  <div id="lobby-screen" class="screen active">
+    <div class="lobby-brand">
+      <div class="lobby-icon">🎨</div>
+      <h1 class="lobby-title">Scribble Arena</h1>
+      <p class="lobby-subtitle">Draw, Guess & Compete with Friends Online</p>
+    </div>
+
+    <div class="lobby-card">
+      <div class="field">
+        <label for="player-name-input">Your Name</label>
+        <input type="text" id="player-name-input" placeholder="Enter your name..." maxlength="16" autocomplete="off" />
+      </div>
+
+      <div class="lobby-buttons">
+        <button class="btn btn-primary" id="create-room-btn">Create Room</button>
+        <button class="btn btn-secondary" id="show-join-btn">Join Room</button>
+      </div>
+
+      <div id="join-section" style="display:none;">
+        <div class="lobby-divider">or join an existing room</div>
+        <div class="field">
+          <label for="room-code-input">Room Code</label>
+          <input type="text" id="room-code-input" placeholder="Enter 6-letter code..." maxlength="6" autocomplete="off" style="text-transform: uppercase; letter-spacing: 4px; font-weight: 700; text-align: center;" />
+        </div>
+        <button class="btn btn-success" id="join-room-btn" style="width:100%;">Join Game</button>
+      </div>
+
+      <p class="lobby-error" id="lobby-error"></p>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SCREEN 2: WAITING ROOM — Share code & wait for players
+       ============================================================ -->
+  <div id="waiting-screen" class="screen">
+    <div class="waiting-card">
+      <p class="waiting-label">Share this code with friends</p>
+      <div class="waiting-code" id="waiting-room-code" title="Click to copy">------</div>
+      <p class="waiting-label" id="copy-hint">Click to copy</p>
+
+      <div class="waiting-players" id="waiting-players-list"></div>
+
+      <button class="btn btn-success" id="start-game-btn" style="width:100%;margin-top:12px;">Start Game</button>
+      <p class="waiting-hint">Waiting for players... (minimum 2 to start)</p>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SCREEN 3: GAME — Canvas + Chat + Players
+       ============================================================ -->
+  <div id="game-screen" class="screen">
+    <!-- Header: round info, word display, timer -->
+    <div class="game-header">
+      <div class="game-header-left">
+        <span class="game-logo">Scribble Arena</span>
+        <span class="round-badge" id="round-display">Round 1/3</span>
+      </div>
+      <div class="game-header-center">
+        <div class="word-display" id="word-display">_ _ _ _ _</div>
+        <span class="word-label" id="word-label">guess the word</span>
+      </div>
+      <div class="game-header-right">
+        <div class="timer" id="timer-display">80</div>
+      </div>
+    </div>
+
+    <div class="game-body">
+      <!-- Players Sidebar -->
+      <div class="players-sidebar">
+        <div class="players-title">Players</div>
+        <div id="players-list"></div>
+      </div>
+
+      <!-- Canvas + Tools -->
+      <div class="canvas-area">
+        <div class="canvas-wrapper">
+          <canvas id="draw-canvas" width="800" height="560"></canvas>
+        </div>
+
+        <!-- Drawing Tools (visible only to drawer) -->
+        <div class="tools-bar" id="tools-bar" style="display:none;">
+          <div class="tool-group" id="color-palette"></div>
+          <div class="tool-divider"></div>
+          <div class="tool-group" id="size-palette"></div>
+          <div class="tool-divider"></div>
+          <div class="tool-group">
+            <button class="tool-btn" id="eraser-btn" title="Eraser">🧹</button>
+            <button class="tool-btn" id="undo-btn" title="Undo">↩️</button>
+            <button class="tool-btn" id="clear-btn" title="Clear Canvas">🗑️</button>
+          </div>
+        </div>
+
+        <!-- Overlays -->
+        <div class="overlay hidden" id="choose-overlay">
+          <p class="overlay-title">Choose a word to draw!</p>
+          <p class="overlay-subtitle">Pick one of the three words</p>
+          <div class="word-choices" id="word-choices"></div>
+        </div>
+
+        <div class="overlay hidden" id="turn-end-overlay">
+          <p class="overlay-subtitle">The word was</p>
+          <p class="turn-end-word" id="turn-end-word">---</p>
+        </div>
+
+        <div class="overlay hidden" id="game-over-overlay">
+          <p class="game-over-title">🏆 Game Over!</p>
+          <div class="scoreboard" id="final-scoreboard"></div>
+          <button class="btn btn-primary" id="play-again-btn" style="margin-top:16px;">Play Again</button>
+        </div>
+
+        <div class="overlay hidden" id="waiting-turn-overlay">
+          <p class="overlay-title" id="waiting-turn-text">Waiting...</p>
+          <p class="overlay-subtitle" id="waiting-turn-subtext"></p>
+        </div>
+      </div>
+
+      <!-- Chat Sidebar -->
+      <div class="chat-sidebar">
+        <div class="chat-title">Chat & Guesses</div>
+        <div class="chat-messages" id="chat-messages"></div>
+        <div class="chat-input-wrapper">
+          <input type="text" class="chat-input" id="chat-input" placeholder="Type your guess..." autocomplete="off" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Socket.io client (served automatically by the server) -->
+  <script src="/socket.io/socket.io.js"></script>
+
+  <script>
+    // ============================================================
+    // CLIENT-SIDE GAME LOGIC
+    // ============================================================
+
+    const socket = io();
+
+    // ---- STATE ----
+    let myId = null;
+    let myName = null;
+    let myAvatar = null;
+    let roomCode = null;
+    let currentDrawerId = null;
+    let isDrawing = false;
+    let gameState = 'lobby'; // lobby, waiting, playing
+    let guessedCorrectly = false;
+
+    // Canvas state
+    let ctx = null;
+    let drawing = false;
+    let currentColor = '#000000';
+    let currentSize = 4;
+    let isEraser = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    // ---- DOM ELEMENTS ----
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => document.querySelectorAll(sel);
+
+    const lobbyScreen = $('#lobby-screen');
+    const waitingScreen = $('#waiting-screen');
+    const gameScreen = $('#game-screen');
+
+    const nameInput = $('#player-name-input');
+    const codeInput = $('#room-code-input');
+    const lobbyError = $('#lobby-error');
+    const createBtn = $('#create-room-btn');
+    const showJoinBtn = $('#show-join-btn');
+    const joinBtn = $('#join-room-btn');
+    const joinSection = $('#join-section');
+    const startBtn = $('#start-game-btn');
+    const canvas = $('#draw-canvas');
+    const chatInput = $('#chat-input');
+    const chatMessages = $('#chat-messages');
+    const toolsBar = $('#tools-bar');
+
+    // ============================================================
+    // SCREEN MANAGEMENT
+    // ============================================================
+    function showScreen(name) {
+      $$('.screen').forEach((s) => s.classList.remove('active'));
+      $(`#${name}-screen`).classList.add('active');
+    }
+
+    // ============================================================
+    // LOBBY LOGIC
+    // ============================================================
+    showJoinBtn.addEventListener('click', () => {
+      joinSection.style.display = 'block';
+      codeInput.focus();
+    });
+
+    createBtn.addEventListener('click', () => {
+      const name = nameInput.value.trim();
+      if (!name) {
+        lobbyError.textContent = 'Please enter your name!';
+        nameInput.focus();
+        return;
+      }
+      lobbyError.textContent = '';
+      socket.emit('create_room', { name }, (res) => {
+        if (res.success) {
+          myId = res.playerId;
+          myName = name;
+          myAvatar = res.avatar;
+          roomCode = res.code;
+          $('#waiting-room-code').textContent = res.code;
+          showScreen('waiting');
+        }
+      });
+    });
+
+    joinBtn.addEventListener('click', () => {
+      const name = nameInput.value.trim();
+      const code = codeInput.value.trim();
+      if (!name) { lobbyError.textContent = 'Please enter your name!'; return; }
+      if (!code || code.length < 6) { lobbyError.textContent = 'Enter a valid 6-letter room code.'; return; }
+      lobbyError.textContent = '';
+
+      socket.emit('join_room', { name, code }, (res) => {
+        if (res.success) {
+          myId = res.playerId;
+          myName = name;
+          myAvatar = res.avatar;
+          roomCode = res.code;
+
+          if (res.gameState === 'lobby') {
+            $('#waiting-room-code').textContent = res.code;
+            showScreen('waiting');
+          } else {
+            initCanvas();
+            showScreen('game');
+          }
+        } else {
+          lobbyError.textContent = res.error;
+        }
+      });
+    });
+
+    // Allow Enter key on inputs
+    nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') createBtn.click();
+    });
+    codeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') joinBtn.click();
+    });
+
+    // Copy room code
+    $('#waiting-room-code').addEventListener('click', () => {
+      navigator.clipboard.writeText(roomCode).then(() => {
+        $('#copy-hint').textContent = 'Copied! ✓';
+        setTimeout(() => { $('#copy-hint').textContent = 'Click to copy'; }, 2000);
+      });
+    });
+
+    // Start game
+    startBtn.addEventListener('click', () => {
+      socket.emit('start_game');
+    });
+
+    // ============================================================
+    // PLAYERS LIST UPDATE
+    // ============================================================
+    let allPlayers = [];
+
+    socket.on('players_update', ({ players }) => {
+      allPlayers = players;
+
+      // Waiting room list
+      const waitingList = $('#waiting-players-list');
+      if (waitingList) {
+        waitingList.innerHTML = players.map((p) => `
+          <div class="waiting-player" style="animation-delay: ${players.indexOf(p) * 0.05}s">
+            <span class="player-dot" style="background:${p.avatar}"></span>
+            ${escapeHtml(p.name)}${p.id === myId ? ' (You)' : ''}
+          </div>
+        `).join('');
+      }
+
+      // In-game player list
+      renderPlayersList();
+    });
+
+    function renderPlayersList() {
+      const list = $('#players-list');
+      if (!list) return;
+
+      list.innerHTML = allPlayers
+        .sort((a, b) => b.score - a.score)
+        .map((p, i) => {
+          const isDrawer = p.id === currentDrawerId;
+          const hasGuessed = false; // managed via CSS class toggle
+          return `
+          <div class="player-item ${isDrawer ? 'is-drawing' : ''}" id="player-${p.id}">
+            <div class="player-avatar" style="background:${p.avatar}">${escapeHtml(p.name[0].toUpperCase())}</div>
+            <div class="player-info">
+              <div class="player-name">${escapeHtml(p.name)}${p.id === myId ? ' (You)' : ''}</div>
+              <div class="player-score">${p.score} pts</div>
+            </div>
+            ${isDrawer ? '<span class="player-drawing-badge">Drawing</span>' : ''}
+          </div>
+        `;
+        }).join('');
+    }
+
+    // ============================================================
+    // CANVAS SETUP & DRAWING
+    // ============================================================
+    function initCanvas() {
+      ctx = canvas.getContext('2d');
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      setupDrawingTools();
+    }
+
+    function getCanvasPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY,
+      };
+    }
+
+    // Mouse / touch events
+    canvas.addEventListener('mousedown', onPointerDown);
+    canvas.addEventListener('mousemove', onPointerMove);
+    canvas.addEventListener('mouseup', onPointerUp);
+    canvas.addEventListener('mouseleave', onPointerUp);
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); onPointerDown(e); });
+    canvas.addEventListener('touchmove', (e) => { e.preventDefault(); onPointerMove(e); });
+    canvas.addEventListener('touchend', onPointerUp);
+
+    function onPointerDown(e) {
+      if (!isDrawing) return; // only the drawer can draw
+      drawing = true;
+      const pos = getCanvasPos(e);
+      lastX = pos.x;
+      lastY = pos.y;
+
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+
+      socket.emit('draw_start', {
+        x: pos.x, y: pos.y,
+        color: isEraser ? '#ffffff' : currentColor,
+        size: isEraser ? currentSize * 4 : currentSize,
+      });
+    }
+
+    function onPointerMove(e) {
+      if (!drawing || !isDrawing) return;
+      const pos = getCanvasPos(e);
+
+      ctx.strokeStyle = isEraser ? '#ffffff' : currentColor;
+      ctx.lineWidth = isEraser ? currentSize * 4 : currentSize;
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+
+      socket.emit('draw_move', {
+        x: pos.x, y: pos.y,
+        color: isEraser ? '#ffffff' : currentColor,
+        size: isEraser ? currentSize * 4 : currentSize,
+      });
+
+      lastX = pos.x;
+      lastY = pos.y;
+    }
+
+    function onPointerUp() {
+      if (!drawing) return;
+      drawing = false;
+      socket.emit('draw_end');
+    }
+
+    // Remote drawing
+    socket.on('draw_start', ({ x, y, color, size }) => {
+      if (!ctx) return;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = size;
+    });
+
+    socket.on('draw_move', ({ x, y, color, size }) => {
+      if (!ctx) return;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = size;
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+    });
+
+    socket.on('draw_end', () => { /* nothing needed */ });
+
+    socket.on('canvas_clear', () => {
+      if (!ctx) return;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    });
+
+    socket.on('drawing_history', ({ strokes }) => {
+      if (!ctx) initCanvas();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (const s of strokes) {
+        if (s.type === 'start') {
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y);
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = s.size;
+        } else if (s.type === 'move') {
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = s.size;
+          ctx.lineTo(s.x, s.y);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y);
+        }
+      }
+    });
+
+    // ============================================================
+    // DRAWING TOOLS
+    // ============================================================
+    const COLORS = [
+      '#000000', '#ffffff', '#9ca3af', '#ef4444', '#f97316', '#f59e0b',
+      '#22c55e', '#06b6d4', '#3b82f6', '#6366f1', '#a855f7', '#ec4899',
+      '#92400e', '#1e3a5f',
+    ];
+    const SIZES = [
+      { label: 'S', size: 2, dotSize: 4 },
+      { label: 'M', size: 5, dotSize: 8 },
+      { label: 'L', size: 10, dotSize: 14 },
+      { label: 'XL', size: 20, dotSize: 20 },
+    ];
+
+    function setupDrawingTools() {
+      const colorPalette = $('#color-palette');
+      colorPalette.innerHTML = COLORS.map((c, i) => `
+        <button class="color-btn ${i === 0 ? 'active' : ''}"
+          style="background:${c}; ${c === '#ffffff' ? 'border: 1px solid rgba(255,255,255,0.2);' : ''}"
+          data-color="${c}" title="${c}"></button>
+      `).join('');
+
+      colorPalette.addEventListener('click', (e) => {
+        const btn = e.target.closest('.color-btn');
+        if (!btn) return;
+        currentColor = btn.dataset.color;
+        isEraser = false;
+        $$('.color-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        $('#eraser-btn').classList.remove('active');
+      });
+
+      const sizePalette = $('#size-palette');
+      sizePalette.innerHTML = SIZES.map((s, i) => `
+        <button class="size-btn ${i === 1 ? 'active' : ''}" data-size="${s.size}" title="Size ${s.label}">
+          <span class="size-dot" style="width:${s.dotSize}px;height:${s.dotSize}px;"></span>
+        </button>
+      `).join('');
+
+      sizePalette.addEventListener('click', (e) => {
+        const btn = e.target.closest('.size-btn');
+        if (!btn) return;
+        currentSize = parseInt(btn.dataset.size);
+        $$('.size-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+
+      $('#eraser-btn').addEventListener('click', () => {
+        isEraser = !isEraser;
+        $('#eraser-btn').classList.toggle('active', isEraser);
+        if (isEraser) {
+          $$('.color-btn').forEach((b) => b.classList.remove('active'));
+        }
+      });
+
+      $('#clear-btn').addEventListener('click', () => {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        socket.emit('canvas_clear');
+      });
+
+      $('#undo-btn').addEventListener('click', () => {
+        socket.emit('canvas_undo');
+        // We'll also get the updated history via canvas_clear + drawing_history
+      });
+    }
+
+    // ============================================================
+    // GAME EVENTS
+    // ============================================================
+    socket.on('game_started', () => {
+      initCanvas();
+      showScreen('game');
+      gameState = 'playing';
+    });
+
+    socket.on('turn_start', ({ drawerId, drawerName, round, maxRounds }) => {
+      currentDrawerId = drawerId;
+      isDrawing = drawerId === myId;
+      guessedCorrectly = false;
+
+      // Update round badge
+      $('#round-display').textContent = `Round ${round}/${maxRounds}`;
+
+      // Reset word display
+      $('#word-display').textContent = '_ _ _ _ _';
+      $('#word-label').textContent = isDrawing ? 'You are drawing!' : `${drawerName} is drawing`;
+
+      // Clear canvas
+      if (ctx) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      // Show/hide tools
+      toolsBar.style.display = isDrawing ? 'flex' : 'none';
+      canvas.style.cursor = isDrawing ? 'crosshair' : 'default';
+
+      // Chat input
+      chatInput.disabled = isDrawing;
+      chatInput.placeholder = isDrawing ? "You're drawing! Don't type the word!" : 'Type your guess...';
+
+      // Hide overlays
+      hideAllOverlays();
+
+      // If not the drawer, show waiting
+      if (!isDrawing) {
+        $('#waiting-turn-text').textContent = `${drawerName} is choosing a word...`;
+        $('#waiting-turn-subtext').textContent = 'Get ready to guess!';
+        $('#waiting-turn-overlay').classList.remove('hidden');
+      }
+
+      renderPlayersList();
+
+      // Add system chat message
+      addChatMessage({
+        type: 'system',
+        message: isDrawing ? "It's your turn to draw!" : `${drawerName} is drawing now!`,
+      });
+    });
+
+    socket.on('choose_word', ({ words }) => {
+      hideAllOverlays();
+      const overlay = $('#choose-overlay');
+      const choicesDiv = $('#word-choices');
+      choicesDiv.innerHTML = words.map((w) => `
+        <button class="word-choice-btn" data-word="${w}">${w}</button>
+      `).join('');
+
+      choicesDiv.addEventListener('click', (e) => {
+        const btn = e.target.closest('.word-choice-btn');
+        if (!btn) return;
+        socket.emit('word_chosen', { word: btn.dataset.word });
+        overlay.classList.add('hidden');
+      });
+
+      overlay.classList.remove('hidden');
+    });
+
+    socket.on('word_selected', ({ word }) => {
+      // Shown to the drawer and to players who guessed correctly
+      $('#word-display').textContent = word.toUpperCase().split('').join(' ');
+      hideAllOverlays();
+    });
+
+    socket.on('word_hint', ({ hint, length }) => {
+      $('#word-display').textContent = hint.toUpperCase();
+      hideAllOverlays();
+    });
+
+    socket.on('timer_update', ({ timeLeft }) => {
+      const timer = $('#timer-display');
+      timer.textContent = timeLeft;
+      timer.classList.remove('warning', 'danger');
+      if (timeLeft <= 10) timer.classList.add('danger');
+      else if (timeLeft <= 25) timer.classList.add('warning');
+    });
+
+    socket.on('correct_guess', ({ playerId, playerName, score }) => {
+      addChatMessage({
+        type: 'correct',
+        message: `🎉 ${playerName} guessed the word! (+${score})`,
+      });
+
+      // Mark player as guessed in sidebar
+      const el = document.querySelector(`#player-${playerId}`);
+      if (el) el.classList.add('has-guessed');
+
+      if (playerId === myId) {
+        guessedCorrectly = true;
+        chatInput.disabled = true;
+        chatInput.placeholder = 'You already guessed correctly!';
+      }
+    });
+
+    socket.on('turn_end', ({ word, scores }) => {
+      hideAllOverlays();
+      isDrawing = false;
+      toolsBar.style.display = 'none';
+
+      $('#turn-end-word').textContent = word.toUpperCase();
+      $('#turn-end-overlay').classList.remove('hidden');
+
+      // Update scores
+      allPlayers = allPlayers.map((p) => {
+        const updated = scores.find((s) => s.id === p.id);
+        return updated ? { ...p, score: updated.score } : p;
+      });
+      renderPlayersList();
+    });
+
+    socket.on('game_over', ({ players }) => {
+      hideAllOverlays();
+      isDrawing = false;
+      toolsBar.style.display = 'none';
+
+      const scoreboard = $('#final-scoreboard');
+      scoreboard.innerHTML = players.map((p, i) => `
+        <div class="scoreboard-item">
+          <span class="scoreboard-rank">#${i + 1}</span>
+          <div class="player-avatar" style="background:${p.avatar};width:28px;height:28px;font-size:12px;">${escapeHtml(p.name[0].toUpperCase())}</div>
+          <span class="scoreboard-name">${escapeHtml(p.name)}${p.id === myId ? ' (You)' : ''}</span>
+          <span class="scoreboard-score">${p.score} pts</span>
+        </div>
+      `).join('');
+
+      $('#game-over-overlay').classList.remove('hidden');
+    });
+
+    $('#play-again-btn').addEventListener('click', () => {
+      socket.emit('start_game');
+    });
+
+    // ============================================================
+    // CHAT
+    // ============================================================
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && chatInput.value.trim()) {
+        socket.emit('chat_message', { message: chatInput.value.trim() });
+        chatInput.value = '';
+      }
+    });
+
+    socket.on('chat_message', (msg) => {
+      addChatMessage(msg);
+    });
+
+    function addChatMessage(msg) {
+      const div = document.createElement('div');
+      div.className = `chat-msg ${msg.type}`;
+
+      if (msg.type === 'player') {
+        div.innerHTML = `<span class="chat-msg-name" style="color:${msg.avatar || 'var(--text2)'}">${escapeHtml(msg.playerName)}:</span> ${escapeHtml(msg.message)}`;
+      } else if (msg.type === 'correct') {
+        div.textContent = msg.message;
+      } else if (msg.type === 'close') {
+        div.textContent = msg.message;
+      } else {
+        div.textContent = msg.message;
+      }
+
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      // Keep max 100 messages
+      while (chatMessages.children.length > 100) {
+        chatMessages.removeChild(chatMessages.firstChild);
+      }
+    }
+
+    // ============================================================
+    // HELPERS
+    // ============================================================
+    function hideAllOverlays() {
+      $$('.overlay').forEach((o) => o.classList.add('hidden'));
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
